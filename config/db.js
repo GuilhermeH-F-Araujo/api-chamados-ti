@@ -1,12 +1,13 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
-function conectarBanco() {
-    mongoose.connect(process.env.MONGO_URI)
-        .then(() => console.log('MongoDB conectado com sucesso'))
-        .catch((err) => {
-            console.error('Erro ao conectar ao MongoDB:', err);
-            process.exit(1); 
-        });
+async function conectarBanco(uri) {
+  if (!uri) throw new Error("MONGO_URI nao definida");
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
+  console.log("MongoDB conectado com sucesso");
 }
 
-module.exports = conectarBanco;
+function bancoConectado() {
+  return mongoose.connection.readyState === 1;
+}
+
+module.exports = { conectarBanco, bancoConectado };

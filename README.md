@@ -1,96 +1,68 @@
 # API de Chamados de TI
 
-API REST para gerenciamento de chamados de suporte técnico.
+API REST para chamados de suporte tecnico, com login, perfis e aprovacao de acesso.
+A documentacao das rotas fica no Swagger, em `/documentacao/`.
 
 ## Tecnologias
 
-- Node.js
-- Express
-- MongoDB
-- Mongoose
+Node.js 20+, Express 5, MongoDB com Mongoose, JWT, bcrypt, Helmet, CORS e limite de tentativas no login.
 
 ## Como executar
 
-**1. Instalar dependências**
 ```bash
 npm install
-```
-
-**2. Criar o arquivo `.env` na raiz do projeto**
-```
-PORT=80
-MONGO_URI=sua_uri_do_mongodb_aqui
-```
-
-**3. Iniciar o servidor**
-```bash
+cp .env.example .env   # preencha MONGO_URI e JWT_SECRET
+npm run seed           # cria logins de teste e chamados de exemplo
 npm start
 ```
 
-## Endpoints
+Sem MongoDB por perto:
 
-### Usuários
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | /api/usuarios | Lista todos os usuários |
-| GET | /api/usuarios/:id | Busca usuário por ID |
-| POST | /api/usuarios | Cria novo usuário |
-| PUT | /api/usuarios/:id | Atualiza usuário |
-| DELETE | /api/usuarios/:id | Remove usuário |
-| GET | /api/usuarios/:id/chamados | Lista chamados de um usuário |
-
-### Chamados
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | /api/chamados | Lista todos os chamados |
-| GET | /api/chamados/:id | Busca chamado por ID |
-| POST | /api/chamados | Abre novo chamado |
-| PUT | /api/chamados/:id | Atualiza chamado |
-| DELETE | /api/chamados/:id | Remove chamado |
-| GET | /api/chamados/abertos | Lista chamados em aberto |
-| GET | /api/chamados/alta-prioridade | Lista chamados de alta prioridade |
-
-## Exemplos de uso
-
-### Criar usuário
-```http
-POST /api/usuarios
-Content-Type: application/json
-
-{
-  "nome": "João Silva",
-  "email": "joao@empresa.com",
-  "setor": "Financeiro"
-}
+```bash
+npm run dev:memoria    # sobe com banco em memoria ja populado
 ```
 
-### Abrir chamado
-```http
-POST /api/chamados
-Content-Type: application/json
+## Scripts
 
-{
-  "titulo": "Computador não liga",
-  "descricao": "Ao apertar o botão nada acontece",
-  "prioridade": "Alta",
-  "usuario": "id_do_usuario_aqui"
-}
-```
+| Script | Faz |
+|---|---|
+| `npm start` | sobe a API |
+| `npm run dev` | sobe com recarga automatica |
+| `npm run dev:memoria` | sobe com MongoDB em memoria e seed |
+| `npm run seed` | cria ou atualiza logins de teste e chamados de exemplo. Pode rodar mais de uma vez |
+| `npm run migrar` | completa campos novos em documentos antigos |
+| `npm test` | testes de integracao com banco em memoria |
 
-### Atualizar status
-```http
-PUT /api/chamados/:id
-Content-Type: application/json
+## Logins de teste
 
-{
-  "status": "Em andamento"
-}
-```
+| Perfil | Email | Senha |
+|---|---|---|
+| admin | admin@chamados.dev | Admin@2026 |
+| tecnico | tecnico@chamados.dev | Tecnico@2026 |
+| usuario | usuario@chamados.dev | Usuario@2026 |
+| pendente | pendente@chamados.dev | Pendente@2026 |
 
-## Valores aceitos
+O login `pendente` recebe 403 ate um admin aprovar em `PATCH /api/usuarios/:id/aprovar`.
 
-**prioridade:** "`Baixa`" "`Media`" "`Alta`"
+## Deploy no Render
 
-**status:** "`Aberto`" "`Em andamento`"  "`Resolvido`" "`Fechado`"
+1. Build command `npm install` e start command `npm start`.
+2. Variaveis: `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, `CORS_ORIGINS` (ou `*`).
+3. Depois do primeiro deploy, rode `npm run migrar` e `npm run seed` uma vez pelo Shell do Render.
+
+## Compatibilidade
+
+As rotas originais continuam com os mesmos caminhos e formatos. O que mudou:
+
+- Todas as rotas de usuarios e chamados pedem `Authorization: Bearer <token>`.
+- Usuario ganhou `perfil` e `status`. Chamado ganhou `categoria`, `responsavel`, `comentarios`, `historico` e `dataResolucao`.
+- Documentos antigos sao completados por `npm run migrar`. Usuarios antigos contam como aprovados, mas precisam de senha definida por um admin para entrar.
+- Atualizacoes agora validam os valores (antes um status invalido era gravado).
+
+## Seguranca
+
+- Senhas com bcrypt, nunca retornadas.
+- JWT HS256 com validade de 8h. O usuario e recarregado a cada requisicao, entao bloqueio vale na hora.
+- Permissao checada no servidor em toda rota protegida.
+- 10 tentativas de login por 15 minutos por IP.
+- Busca com regex escapada e corpo limitado a 100kb.

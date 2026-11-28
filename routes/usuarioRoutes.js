@@ -1,12 +1,18 @@
 const express = require("express");
 const router = express.Router();
 const usuarioController = require("../controllers/usuarioController");
-const chamadoController = require('../controllers/chamadoController');
-router.get("/", usuarioController.getAllUsuarios);
+const { autenticar, permitir } = require("../auth/middleware");
+
+router.use(autenticar);
+
+router.get("/", permitir("tecnico", "admin"), usuarioController.getAllUsuarios);
 router.get("/:id", usuarioController.getUsuarioById);
-router.post("/", usuarioController.createUsuario);
+router.post("/", permitir("admin"), usuarioController.createUsuario);
 router.put("/:id", usuarioController.updateUsuario);
-router.delete("/:id", usuarioController.deleteUsuario);
+router.delete("/:id", permitir("admin"), usuarioController.deleteUsuario);
+
+router.patch("/:id/aprovar", permitir("admin"), usuarioController.aprovarUsuario);
+router.patch("/:id/bloquear", permitir("admin"), usuarioController.bloquearUsuario);
+router.get("/:id/chamados", usuarioController.getChamadosByUsuario);
 
 module.exports = router;
-router.get('/:id/chamados', chamadoController.getChamadosByUsuario);

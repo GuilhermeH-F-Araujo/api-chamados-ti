@@ -1,0 +1,443 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Documentação",
+    "version": "2.0.0",
+    "description": "API REST de chamados de TI. Autentique em POST /api/auth/login e use o token no botao Authorize. Envie Accept-Language: en para receber as mensagens em ingles."
+  },
+  "servers": [
+    { "url": "https://api-chamados-ti-1.onrender.com", "description": "Producao" },
+    { "url": "http://localhost:3000", "description": "Local" }
+  ],
+  "security": [{ "bearer": [] }],
+  "tags": [
+    { "name": "Saude" },
+    { "name": "Autenticacao" },
+    { "name": "Usuarios" },
+    { "name": "Chamados" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "parameters": {
+      "id": { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+    },
+    "responses": {
+      "Erro": {
+        "description": "Erro",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } }
+      },
+      "SemConteudo": { "description": "Removido" }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "mensagem": { "type": "string" },
+          "erro": { "type": "string" },
+          "status": { "type": "string", "enum": ["pendente", "bloqueado"] }
+        }
+      },
+      "Usuario": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "nome": { "type": "string" },
+          "email": { "type": "string" },
+          "setor": { "type": "string" },
+          "perfil": { "type": "string", "enum": ["usuario", "tecnico", "admin"] },
+          "status": { "type": "string", "enum": ["pendente", "aprovado", "bloqueado"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UsuarioResumo": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "_id": { "type": "string" },
+          "nome": { "type": "string" },
+          "email": { "type": "string" },
+          "setor": { "type": "string" }
+        }
+      },
+      "Chamado": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "titulo": { "type": "string" },
+          "descricao": { "type": "string" },
+          "prioridade": { "type": "string", "enum": ["Baixa", "Media", "Alta"] },
+          "status": { "type": "string", "enum": ["Aberto", "Em andamento", "Resolvido", "Fechado"] },
+          "categoria": { "type": "string", "enum": ["Hardware", "Software", "Rede", "Acesso", "Outros"] },
+          "dataAbertura": { "type": "string", "format": "date-time" },
+          "dataResolucao": { "type": "string", "format": "date-time", "nullable": true },
+          "usuario": { "$ref": "#/components/schemas/UsuarioResumo" },
+          "responsavel": { "$ref": "#/components/schemas/UsuarioResumo" },
+          "comentarios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": { "type": "string" },
+                "autor": { "$ref": "#/components/schemas/UsuarioResumo" },
+                "texto": { "type": "string" },
+                "criadoEm": { "type": "string", "format": "date-time" }
+              }
+            }
+          },
+          "historico": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": { "type": "string" },
+                "status": { "type": "string" },
+                "por": { "$ref": "#/components/schemas/UsuarioResumo" },
+                "em": { "type": "string", "format": "date-time" }
+              }
+            }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Ponto": {
+        "type": "object",
+        "properties": {
+          "rotulo": { "type": "string" },
+          "abertos": { "type": "integer" },
+          "resolvidos": { "type": "integer" }
+        }
+      },
+      "Resumo": {
+        "type": "object",
+        "properties": {
+          "total": { "type": "integer" },
+          "porStatus": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "porPrioridade": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "porCategoria": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "abertosAltaPrioridade": { "type": "integer" },
+          "resolvidosMes": { "type": "integer" },
+          "resolvidosMesAnterior": { "type": "integer" },
+          "tempoMedioResolucaoHoras": { "type": "number", "nullable": true },
+          "metaSla": {
+            "type": "object",
+            "properties": {
+              "percentual": { "type": "integer" },
+              "dentro": { "type": "integer" },
+              "total": { "type": "integer" },
+              "limiteHoras": { "type": "integer" }
+            }
+          },
+          "serie": {
+            "type": "object",
+            "properties": {
+              "dia": { "type": "array", "items": { "$ref": "#/components/schemas/Ponto" } },
+              "semana": { "type": "array", "items": { "$ref": "#/components/schemas/Ponto" } },
+              "mes": { "type": "array", "items": { "$ref": "#/components/schemas/Ponto" } },
+              "ano": { "type": "array", "items": { "$ref": "#/components/schemas/Ponto" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/saude": {
+      "get": {
+        "tags": ["Saude"],
+        "security": [],
+        "summary": "Estado da API e do banco",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Autenticacao"],
+        "security": [],
+        "summary": "Entrar",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "senha"],
+                "properties": { "email": { "type": "string" }, "senha": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token e usuario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "type": "string" },
+                    "usuario": { "$ref": "#/components/schemas/Usuario" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Erro" },
+          "403": { "$ref": "#/components/responses/Erro" },
+          "429": { "$ref": "#/components/responses/Erro" }
+        }
+      }
+    },
+    "/api/auth/registro": {
+      "post": {
+        "tags": ["Autenticacao"],
+        "security": [],
+        "summary": "Cadastro publico. A conta fica pendente ate um admin aprovar",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nome", "email", "setor", "senha"],
+                "properties": {
+                  "nome": { "type": "string" },
+                  "email": { "type": "string" },
+                  "setor": { "type": "string" },
+                  "senha": { "type": "string", "minLength": 8 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Cadastro recebido" },
+          "400": { "$ref": "#/components/responses/Erro" },
+          "409": { "$ref": "#/components/responses/Erro" }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Autenticacao"],
+        "summary": "Usuario logado",
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } } },
+          "401": { "$ref": "#/components/responses/Erro" }
+        }
+      }
+    },
+    "/api/usuarios": {
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Lista usuarios (tecnico, admin)",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pendente", "aprovado", "bloqueado"] } },
+          { "name": "perfil", "in": "query", "schema": { "type": "string", "enum": ["usuario", "tecnico", "admin"] } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Usuario" } } } } },
+          "403": { "$ref": "#/components/responses/Erro" }
+        }
+      },
+      "post": {
+        "tags": ["Usuarios"],
+        "summary": "Cria usuario ja aprovado (admin)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nome", "email", "setor"],
+                "properties": {
+                  "nome": { "type": "string" },
+                  "email": { "type": "string" },
+                  "setor": { "type": "string" },
+                  "senha": { "type": "string" },
+                  "perfil": { "type": "string", "enum": ["usuario", "tecnico", "admin"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Criado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } } },
+          "409": { "$ref": "#/components/responses/Erro" }
+        }
+      }
+    },
+    "/api/usuarios/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Busca usuario (dono, tecnico, admin)",
+        "responses": { "200": { "description": "OK" }, "404": { "$ref": "#/components/responses/Erro" } }
+      },
+      "put": {
+        "tags": ["Usuarios"],
+        "summary": "Atualiza usuario. Dono altera nome, setor e senha. Admin altera tambem email, perfil e status",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nome": { "type": "string" },
+                  "setor": { "type": "string" },
+                  "senha": { "type": "string" },
+                  "email": { "type": "string" },
+                  "perfil": { "type": "string" },
+                  "status": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "OK" }, "403": { "$ref": "#/components/responses/Erro" } }
+      },
+      "delete": {
+        "tags": ["Usuarios"],
+        "summary": "Remove usuario (admin)",
+        "responses": { "204": { "$ref": "#/components/responses/SemConteudo" }, "404": { "$ref": "#/components/responses/Erro" } }
+      }
+    },
+    "/api/usuarios/{id}/aprovar": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "patch": { "tags": ["Usuarios"], "summary": "Aprova acesso (admin)", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/usuarios/{id}/bloquear": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "patch": { "tags": ["Usuarios"], "summary": "Bloqueia acesso (admin)", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/usuarios/{id}/chamados": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Chamados de um usuario. 404 quando vazio",
+        "responses": { "200": { "description": "OK" }, "404": { "$ref": "#/components/responses/Erro" } }
+      }
+    },
+    "/api/chamados": {
+      "get": {
+        "tags": ["Chamados"],
+        "summary": "Lista chamados. Usuario comum ve apenas os proprios",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "prioridade", "in": "query", "schema": { "type": "string" } },
+          { "name": "categoria", "in": "query", "schema": { "type": "string" } },
+          { "name": "busca", "in": "query", "schema": { "type": "string" } },
+          { "name": "ordem", "in": "query", "schema": { "type": "string", "enum": ["recentes", "antigos", "prioridade"] } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Chamado" } } } } }
+        }
+      },
+      "post": {
+        "tags": ["Chamados"],
+        "summary": "Abre chamado",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["titulo", "descricao", "prioridade"],
+                "properties": {
+                  "titulo": { "type": "string" },
+                  "descricao": { "type": "string" },
+                  "prioridade": { "type": "string", "enum": ["Baixa", "Media", "Alta"] },
+                  "categoria": { "type": "string", "enum": ["Hardware", "Software", "Rede", "Acesso", "Outros"] },
+                  "usuario": { "type": "string", "description": "Apenas tecnico e admin" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Criado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Chamado" } } } },
+          "400": { "$ref": "#/components/responses/Erro" }
+        }
+      }
+    },
+    "/api/chamados/resumo": {
+      "get": {
+        "tags": ["Chamados"],
+        "summary": "Numeros e series do dashboard",
+        "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Resumo" } } } } }
+      }
+    },
+    "/api/chamados/abertos": {
+      "get": { "tags": ["Chamados"], "summary": "Chamados com status Aberto", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/chamados/alta-prioridade": {
+      "get": { "tags": ["Chamados"], "summary": "Chamados de prioridade Alta", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/chamados/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "get": {
+        "tags": ["Chamados"],
+        "summary": "Busca chamado",
+        "responses": { "200": { "description": "OK" }, "404": { "$ref": "#/components/responses/Erro" } }
+      },
+      "put": {
+        "tags": ["Chamados"],
+        "summary": "Atualiza chamado. Dono so com status Aberto. Equipe altera tambem status e responsavel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "titulo": { "type": "string" },
+                  "descricao": { "type": "string" },
+                  "prioridade": { "type": "string" },
+                  "categoria": { "type": "string" },
+                  "status": { "type": "string" },
+                  "responsavel": { "type": "string", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "OK" }, "403": { "$ref": "#/components/responses/Erro" } }
+      },
+      "delete": {
+        "tags": ["Chamados"],
+        "summary": "Remove chamado (admin, ou dono com status Aberto)",
+        "responses": { "204": { "$ref": "#/components/responses/SemConteudo" }, "403": { "$ref": "#/components/responses/Erro" } }
+      }
+    },
+    "/api/chamados/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "patch": {
+        "tags": ["Chamados"],
+        "summary": "Muda status (tecnico, admin)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/chamados/{id}/assumir": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "patch": { "tags": ["Chamados"], "summary": "Assume o chamado (tecnico, admin)", "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/chamados/{id}/comentarios": {
+      "parameters": [{ "$ref": "#/components/parameters/id" }],
+      "post": {
+        "tags": ["Chamados"],
+        "summary": "Comenta no chamado (dono, tecnico, admin)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "texto": { "type": "string" } } } } }
+        },
+        "responses": { "201": { "description": "Chamado atualizado" } }
+      }
+    }
+  }
+}
